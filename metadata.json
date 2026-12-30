@@ -1,0 +1,12 @@
+{
+  "name": "Remix JANASEVA AI",
+  "description": "Multilingual AI voice-assisted public grievance reporting, tracking, and department routing platform for mobile and web.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

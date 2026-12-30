@@ -1,0 +1,242 @@
+{
+  "entities": {
+    "Complaint": {
+      "title": "Complaint",
+      "description": "Private civic grievance record with AP Smart Official Routing and anti-fraud evidence metadata.",
+      "type": "object",
+      "properties": {
+        "complaintCode": {
+          "type": "string",
+          "pattern": "^JSA-[0-9]{4}-[0-9A-Z]{4,8}$",
+          "maxLength": 20
+        },
+        "govRegistrationId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "maxLength": 128
+        },
+        "citizenName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "category": { "type": "string", "maxLength": 80 },
+        "department": { "type": "string", "maxLength": 160 },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "confidence": { "type": "number" },
+        "location": { "type": "string", "minLength": 3, "maxLength": 240 },
+        "summary": { "type": "string", "minLength": 5, "maxLength": 800 },
+        "rawTranscript": { "type": "string", "minLength": 5, "maxLength": 2000 },
+        "recommendedAction": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "language": { "type": "string", "enum": ["en", "te", "hi"] },
+        "aiEngine": { "type": "string", "maxLength": 100 },
+        "status": {
+          "type": "string",
+          "enum": [
+            "Draft",
+            "Ready for submission",
+            "Submitted",
+            "Government acknowledgement received",
+            "Assigned to department",
+            "In progress",
+            "Resolved",
+            "Rejected",
+            "Complaint Submitted",
+            "AI Verified",
+            "Forwarded to Department",
+            "Department Reviewing",
+            "Work in Progress",
+            "Issue Resolved"
+          ]
+        },
+        "estimatedResolution": { "type": "string", "maxLength": 120 },
+        "remarks": { "type": "string", "maxLength": 1000 },
+        "isDemo": { "type": "boolean" },
+        "districtCode": { "type": "string", "maxLength": 20 },
+        "districtName": { "type": "string", "maxLength": 100 },
+        "jurisdictionLevel": { "type": "string", "enum": ["village", "mandal", "municipal", "district"] },
+        "mandalOrMunicipality": { "type": "string", "maxLength": 160 },
+        "ward": { "type": "string", "maxLength": 20 },
+        "responsibleOffice": { "type": "string", "maxLength": 200 },
+        "submissionChannel": { "type": "string", "enum": ["portal", "email", "manual"] },
+        "portalUrl": { "type": "string", "maxLength": 300 },
+        "helpline": { "type": "string", "maxLength": 60 },
+        "contactVerificationStatus": { "type": "string", "enum": ["VERIFIED", "UNVERIFIED"] },
+        "evidenceSource": { "type": "string", "enum": ["live_camera", "upload", "none"] },
+        "photoHash": { "type": "string", "maxLength": 128 },
+        "gpsLat": { "type": "number" },
+        "gpsLng": { "type": "number" },
+        "gpsAccuracy": { "type": "number" },
+        "fraudRiskScore": { "type": "number" },
+        "duplicateOfCode": { "type": "string", "maxLength": 30 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "complaintCode", "ownerUid", "citizenName", "category", "department",
+        "priority", "confidence", "location", "summary", "rawTranscript",
+        "recommendedAction", "language", "aiEngine", "status",
+        "estimatedResolution", "remarks", "isDemo", "createdAt", "updatedAt"
+      ]
+    },
+    "PublicTracking": {
+      "title": "PublicTracking",
+      "description": "PII-free public tracking mirror accessible strictly by exact complaintCode.",
+      "type": "object",
+      "properties": {
+        "complaintCode": { "type": "string", "pattern": "^JSA-[0-9]{4}-[0-9A-Z]{4,8}$", "maxLength": 20 },
+        "govRegistrationId": { "type": "string", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 80 },
+        "department": { "type": "string", "maxLength": 160 },
+        "priority": { "type": "string", "enum": ["Low", "Medium", "High", "Critical"] },
+        "generalArea": { "type": "string", "minLength": 2, "maxLength": 120 },
+        "districtCode": { "type": "string", "maxLength": 20 },
+        "districtName": { "type": "string", "maxLength": 100 },
+        "jurisdictionLevel": { "type": "string", "enum": ["village", "mandal", "municipal", "district"] },
+        "responsibleOffice": { "type": "string", "maxLength": 200 },
+        "portalUrl": { "type": "string", "maxLength": 300 },
+        "helpline": { "type": "string", "maxLength": 60 },
+        "contactVerificationStatus": { "type": "string", "enum": ["VERIFIED", "UNVERIFIED"] },
+        "evidenceSource": { "type": "string", "enum": ["live_camera", "upload", "none"] },
+        "gpsVerified": { "type": "boolean" },
+        "status": { "type": "string", "maxLength": 60 },
+        "estimatedResolution": { "type": "string", "maxLength": 120 },
+        "remarks": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "complaintCode", "category", "department", "priority",
+        "generalArea", "status", "estimatedResolution", "remarks",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "Persistent complaint status notification delivered to a citizen.",
+      "type": "object",
+      "properties": {
+        "recipientUid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "complaintCode": { "type": "string", "pattern": "^JSA-[0-9]{4}-[0-9A-Z]{4,8}$", "maxLength": 20 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "message": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["recipientUid", "complaintCode", "title", "message", "read", "createdAt"]
+    },
+    "APDistrict": {
+      "title": "APDistrict",
+      "description": "Admin-managed Andhra Pradesh district metadata.",
+      "type": "object",
+      "properties": {
+        "districtCode": { "type": "string", "pattern": "^[A-Z0-9\\-]+$", "maxLength": 20 },
+        "name": { "type": "string", "maxLength": 100 },
+        "headquarters": { "type": "string", "maxLength": 100 },
+        "region": { "type": "string", "enum": ["North Coastal", "Coastal", "Rayalaseema"] },
+        "discom": { "type": "string", "enum": ["APEPDCL", "APCPDCL", "APSPDCL"] },
+        "officialPortalUrl": { "type": "string", "maxLength": 300 },
+        "majorUrbanBody": { "type": "string", "maxLength": 160 },
+        "urbanBodyPortalUrl": { "type": "string", "maxLength": 300 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 30 },
+        "verificationStatus": { "type": "string", "enum": ["VERIFIED", "UNVERIFIED"] }
+      },
+      "required": ["districtCode", "name", "headquarters", "region", "discom", "officialPortalUrl", "verificationStatus"]
+    },
+    "DepartmentMapping": {
+      "title": "DepartmentMapping",
+      "description": "Admin-managed mapping from civic category to government department.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 80 },
+        "category": { "type": "string", "maxLength": 80 },
+        "departmentName": { "type": "string", "maxLength": 160 },
+        "description": { "type": "string", "maxLength": 400 },
+        "defaultPortalUrl": { "type": "string", "maxLength": 300 },
+        "defaultHelpline": { "type": "string", "maxLength": 60 },
+        "active": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "category", "departmentName", "active"]
+    },
+    "OfficialContact": {
+      "title": "OfficialContact",
+      "description": "Verified or unverified AP official contact entry. Only VERIFIED + active contacts are used for auto-forwarding.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "districtCode": { "type": "string", "maxLength": 20 },
+        "districtName": { "type": "string", "maxLength": 100 },
+        "jurisdictionLevel": { "type": "string", "enum": ["village", "mandal", "municipal", "district"] },
+        "mandalOrMunicipality": { "type": "string", "maxLength": 160 },
+        "ward": { "type": "string", "maxLength": 20 },
+        "department": { "type": "string", "maxLength": 160 },
+        "officeName": { "type": "string", "maxLength": 200 },
+        "officerDesignation": { "type": "string", "maxLength": 160 },
+        "officialEmail": { "type": "string", "maxLength": 200 },
+        "officialPhone": { "type": "string", "maxLength": 60 },
+        "helpline": { "type": "string", "maxLength": 60 },
+        "grievancePortalUrl": { "type": "string", "maxLength": 300 },
+        "submissionMethod": { "type": "string", "enum": ["portal", "email", "manual"] },
+        "sourceUrl": { "type": "string", "maxLength": 300 },
+        "lastVerifiedDate": { "type": "string", "maxLength": 30 },
+        "verificationStatus": { "type": "string", "enum": ["VERIFIED", "UNVERIFIED"] },
+        "active": { "type": "boolean" },
+        "notes": { "type": "string", "maxLength": 400 }
+      },
+      "required": ["id", "districtCode", "districtName", "jurisdictionLevel", "department", "officeName", "submissionMethod", "verificationStatus", "active"]
+    },
+    "RoutingLog": {
+      "title": "RoutingLog",
+      "description": "Immutable admin audit log for contact verification and complaint forwarding attempts.",
+      "type": "object",
+      "properties": {
+        "actionType": { "type": "string", "maxLength": 50 },
+        "targetId": { "type": "string", "maxLength": 128 },
+        "summary": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["SUCCESS", "BLOCKED", "FAILED", "NOT_CONFIGURED"] },
+        "actorEmail": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["actionType", "targetId", "summary", "status", "actorEmail", "createdAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Trusted admin role assignment keyed by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 200 },
+        "role": { "type": "string", "enum": ["admin", "super_admin"] },
+        "department": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "department", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user account profile.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "pattern": "^[a-zA-Z0-9_\\-]+$", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "preferredLanguage": { "type": "string", "enum": ["en", "te", "hi"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email", "preferredLanguage", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/complaints/{complaintId}": { "schema": { "$ref": "#/entities/Complaint" }, "description": "Private civic complaints readable by owner and admins." },
+    "/publicTracking/{complaintCode}": { "schema": { "$ref": "#/entities/PublicTracking" }, "description": "PII-isolated public status lookup strictly by exact code." },
+    "/notifications/{notificationId}": { "schema": { "$ref": "#/entities/Notification" }, "description": "Persistent complaint notifications." },
+    "/apDistricts/{districtCode}": { "schema": { "$ref": "#/entities/APDistrict" }, "description": "Admin-managed Andhra Pradesh 26 districts registry." },
+    "/departments/{deptId}": { "schema": { "$ref": "#/entities/DepartmentMapping" }, "description": "Admin-managed department mappings." },
+    "/officialContacts/{contactId}": { "schema": { "$ref": "#/entities/OfficialContact" }, "description": "Official contact directory with strict VERIFIED/UNVERIFIED gating." },
+    "/routingLogs/{logId}": { "schema": { "$ref": "#/entities/RoutingLog" }, "description": "Immutable verification & forwarding audit logs." },
+    "/admins/{adminUid}": { "schema": { "$ref": "#/entities/AdminRole" }, "description": "RBAC admin registry." },
+    "/users/{userId}": { "schema": { "$ref": "#/entities/UserProfile" }, "description": "Private citizen profile." }
+  }
+}

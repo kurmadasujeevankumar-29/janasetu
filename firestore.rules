@@ -1,0 +1,412 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Primitives
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCode(code) {
+      return code is string && code.size() >= 10 && code.size() <= 20 && code.matches('^JSA-[0-9]{4}-[0-9A-Z]{4,8}$');
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email_verified == true && request.auth.token.email == 'kurmadasujeevankumar@gmail.com') ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidCategory(val) {
+      return val in [
+        'Drainage and sewage',
+        'Drinking water supply',
+        'Electricity and streetlights',
+        'Garbage collection and sanitation',
+        'Road damage and potholes',
+        'Public health and sanitation',
+        'Environmental pollution',
+        'Public infrastructure',
+        'Rural development',
+        'Other civic complaints',
+        'Garbage accumulation',
+        'Drainage problems',
+        'Water leakage',
+        'Electricity interruptions',
+        'Damaged streetlights',
+        'Road damage'
+      ];
+    }
+
+    function isValidPriority(val) {
+      return val in ['Low', 'Medium', 'High', 'Critical'];
+    }
+
+    function isValidStage(val) {
+      return val in [
+        'Draft',
+        'Ready for submission',
+        'Submitted',
+        'Government acknowledgement received',
+        'Assigned to department',
+        'In progress',
+        'Resolved',
+        'Rejected',
+        'Complaint Submitted',
+        'AI Verified',
+        'Forwarded to Department',
+        'Department Reviewing',
+        'Work in Progress',
+        'Issue Resolved'
+      ];
+    }
+
+    function isValidLang(val) {
+      return val in ['en', 'te', 'hi'];
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidComplaint(data) {
+      return data.keys().hasAll([
+        'complaintCode', 'ownerUid', 'citizenName', 'category', 'department',
+        'priority', 'confidence', 'location', 'summary', 'rawTranscript',
+        'recommendedAction', 'language', 'aiEngine', 'status',
+        'estimatedResolution', 'remarks', 'isDemo', 'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'complaintCode', 'govRegistrationId', 'ownerUid', 'citizenName', 'category', 'department',
+        'priority', 'confidence', 'location', 'summary', 'rawTranscript',
+        'recommendedAction', 'language', 'aiEngine', 'status',
+        'estimatedResolution', 'remarks', 'isDemo',
+        'districtCode', 'districtName', 'jurisdictionLevel', 'mandalOrMunicipality', 'ward',
+        'responsibleOffice', 'submissionChannel', 'portalUrl', 'helpline', 'contactVerificationStatus',
+        'evidenceSource', 'photoHash', 'gpsLat', 'gpsLng', 'gpsAccuracy', 'fraudRiskScore', 'duplicateOfCode',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidCode(data.complaintCode)
+      && isValidId(data.ownerUid)
+      && data.citizenName is string && data.citizenName.size() >= 1 && data.citizenName.size() <= 120
+      && isValidCategory(data.category)
+      && data.department is string && data.department.size() >= 2 && data.department.size() <= 160
+      && isValidPriority(data.priority)
+      && data.confidence is number && data.confidence >= 0 && data.confidence <= 1
+      && data.location is string && data.location.size() >= 3 && data.location.size() <= 240
+      && data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 800
+      && data.rawTranscript is string && data.rawTranscript.size() >= 5 && data.rawTranscript.size() <= 2000
+      && data.recommendedAction is string && data.recommendedAction.size() >= 1 && data.recommendedAction.size() <= 500
+      && isValidLang(data.language)
+      && data.aiEngine is string && data.aiEngine.size() <= 100
+      && isValidStage(data.status)
+      && data.estimatedResolution is string && data.estimatedResolution.size() <= 120
+      && data.remarks is string && data.remarks.size() <= 1000
+      && data.isDemo is bool
+      && (!('govRegistrationId' in data) || (data.govRegistrationId is string && data.govRegistrationId.size() <= 80))
+      && (!('districtCode' in data) || (data.districtCode is string && data.districtCode.size() <= 20))
+      && (!('districtName' in data) || (data.districtName is string && data.districtName.size() <= 100))
+      && (!('jurisdictionLevel' in data) || data.jurisdictionLevel in ['village', 'mandal', 'municipal', 'district'])
+      && (!('portalUrl' in data) || (data.portalUrl is string && data.portalUrl.size() <= 300))
+      && (!('contactVerificationStatus' in data) || data.contactVerificationStatus in ['VERIFIED', 'UNVERIFIED'])
+      && (!('evidenceSource' in data) || data.evidenceSource in ['live_camera', 'upload', 'none'])
+      && (!('photoHash' in data) || (data.photoHash is string && data.photoHash.size() <= 128))
+      && (!('fraudRiskScore' in data) || (data.fraudRiskScore is number && data.fraudRiskScore >= 0 && data.fraudRiskScore <= 100))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidPublicTracking(data) {
+      return data.keys().hasAll([
+        'complaintCode', 'category', 'department', 'priority',
+        'generalArea', 'status', 'estimatedResolution', 'remarks',
+        'createdAt', 'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'complaintCode', 'govRegistrationId', 'category', 'department', 'priority',
+        'generalArea', 'districtCode', 'districtName', 'jurisdictionLevel',
+        'responsibleOffice', 'portalUrl', 'helpline', 'contactVerificationStatus',
+        'evidenceSource', 'gpsVerified',
+        'status', 'estimatedResolution', 'remarks',
+        'createdAt', 'updatedAt'
+      ])
+      && isValidCode(data.complaintCode)
+      && isValidCategory(data.category)
+      && data.department is string && data.department.size() >= 2 && data.department.size() <= 160
+      && isValidPriority(data.priority)
+      && data.generalArea is string && data.generalArea.size() >= 2 && data.generalArea.size() <= 120
+      && isValidStage(data.status)
+      && data.estimatedResolution is string && data.estimatedResolution.size() <= 120
+      && data.remarks is string && data.remarks.size() <= 1000
+      && (!('govRegistrationId' in data) || (data.govRegistrationId is string && data.govRegistrationId.size() <= 80))
+      && (!('portalUrl' in data) || (data.portalUrl is string && data.portalUrl.size() <= 300))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll(['recipientUid', 'complaintCode', 'title', 'message', 'read', 'createdAt'])
+      && data.keys().hasOnly(['recipientUid', 'complaintCode', 'title', 'message', 'read', 'createdAt'])
+      && isValidId(data.recipientUid)
+      && isValidCode(data.complaintCode)
+      && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+      && data.message is string && data.message.size() >= 1 && data.message.size() <= 500
+      && data.read is bool
+      && data.createdAt is timestamp;
+    }
+
+    function isValidAdminRole(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'department', 'createdAt'])
+      && data.keys().hasOnly(['uid', 'email', 'role', 'department', 'createdAt'])
+      && isValidId(data.uid)
+      && data.email is string && data.email.size() >= 5 && data.email.size() <= 200
+      && data.role in ['admin', 'super_admin']
+      && data.department is string && data.department.size() >= 1 && data.department.size() <= 160
+      && data.createdAt is timestamp;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt'])
+      && data.keys().hasOnly(['uid', 'displayName', 'email', 'preferredLanguage', 'createdAt', 'updatedAt'])
+      && isValidId(data.uid)
+      && data.displayName is string && data.displayName.size() <= 120
+      && data.email is string && data.email.size() <= 200
+      && isValidLang(data.preferredLanguage)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidDistrict(data) {
+      return data.keys().hasAll(['districtCode', 'name', 'headquarters', 'region', 'discom', 'officialPortalUrl', 'verificationStatus'])
+      && data.districtCode is string && data.districtCode.size() <= 20
+      && data.name is string && data.name.size() >= 2 && data.name.size() <= 100
+      && data.headquarters is string && data.headquarters.size() <= 100
+      && data.region in ['North Coastal', 'Coastal', 'Rayalaseema']
+      && data.discom in ['APEPDCL', 'APCPDCL', 'APSPDCL']
+      && data.officialPortalUrl is string && data.officialPortalUrl.size() <= 300
+      && data.verificationStatus in ['VERIFIED', 'UNVERIFIED'];
+    }
+
+    function isValidDepartment(data) {
+      return data.keys().hasAll(['id', 'category', 'departmentName', 'active'])
+      && isValidId(data.id)
+      && data.category is string && data.category.size() <= 80
+      && data.departmentName is string && data.departmentName.size() <= 160
+      && data.active is bool;
+    }
+
+    function isValidOfficialContact(data) {
+      return data.keys().hasAll([
+        'id', 'districtCode', 'districtName', 'jurisdictionLevel', 'department',
+        'officeName', 'submissionMethod', 'verificationStatus', 'active'
+      ])
+      && isValidId(data.id)
+      && data.districtCode is string && data.districtCode.size() <= 20
+      && data.districtName is string && data.districtName.size() <= 100
+      && data.jurisdictionLevel in ['village', 'mandal', 'municipal', 'district']
+      && data.department is string && data.department.size() <= 160
+      && data.officeName is string && data.officeName.size() <= 200
+      && data.submissionMethod in ['portal', 'email', 'manual']
+      && data.verificationStatus in ['VERIFIED', 'UNVERIFIED']
+      && data.active is bool;
+    }
+
+    function isValidRoutingLog(data) {
+      return data.keys().hasAll(['actionType', 'targetId', 'summary', 'status', 'actorEmail', 'createdAt'])
+      && data.keys().hasOnly(['actionType', 'targetId', 'summary', 'status', 'actorEmail', 'createdAt'])
+      && data.actionType is string && data.actionType.size() <= 50
+      && data.targetId is string && data.targetId.size() <= 128
+      && data.summary is string && data.summary.size() <= 500
+      && data.status in ['SUCCESS', 'BLOCKED', 'FAILED', 'NOT_CONFIGURED']
+      && data.actorEmail is string && data.actorEmail.size() <= 200
+      && data.createdAt is timestamp;
+    }
+
+    // 4. Complaints Collection (PII-protected; owner + verified admins only)
+    match /complaints/{complaintId} {
+      allow get: if isValidCode(complaintId) && (isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().ownerUid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidCode(complaintId)
+        && isValidComplaint(incoming())
+        && incoming().complaintCode == complaintId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().status in ['Draft', 'Ready for submission', 'Forwarded to Department']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/publicTracking/$(complaintId));
+
+      allow update: if isSignedIn()
+        && isValidCode(complaintId)
+        && isValidComplaint(incoming())
+        && incoming().complaintCode == existing().complaintCode
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'govRegistrationId', 'department', 'priority', 'estimatedResolution', 'remarks', 'updatedAt'
+          ])) ||
+          (existing().ownerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly([
+            'govRegistrationId', 'status', 'remarks', 'updatedAt'
+          ]))
+        );
+
+      allow delete: if isAdmin() && isValidCode(complaintId);
+    }
+
+    // 5. Public Tracking Mirror (PII-isolated; get strictly by exact ticket code)
+    match /publicTracking/{complaintCode} {
+      allow get: if isValidCode(complaintCode);
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidCode(complaintCode)
+        && isValidPublicTracking(incoming())
+        && incoming().complaintCode == complaintCode
+        && incoming().status in ['Draft', 'Ready for submission', 'Forwarded to Department']
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/complaints/$(complaintCode));
+
+      allow update: if isSignedIn()
+        && isValidCode(complaintCode)
+        && isValidPublicTracking(incoming())
+        && incoming().complaintCode == existing().complaintCode
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'status', 'govRegistrationId', 'department', 'priority', 'estimatedResolution', 'remarks', 'updatedAt'
+          ])) ||
+          (isVerified() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'govRegistrationId', 'status', 'remarks', 'updatedAt'
+          ]) && get(/databases/$(database)/documents/complaints/$(complaintCode)).data.ownerUid == request.auth.uid)
+        );
+
+      allow delete: if isAdmin() && isValidCode(complaintCode);
+    }
+
+    // 6. Persistent Notifications Collection
+    match /notifications/{notificationId} {
+      allow get: if isValidId(notificationId) && (isAdmin() || (isSignedIn() && existing().recipientUid == request.auth.uid));
+      allow list: if isAdmin() || (isSignedIn() && existing().recipientUid == request.auth.uid);
+
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && incoming().createdAt == request.time
+        && (isAdmin() || incoming().recipientUid == request.auth.uid);
+
+      allow update: if isSignedIn()
+        && isValidId(notificationId)
+        && isValidNotification(incoming())
+        && (
+          (isAdmin() && incoming().recipientUid == existing().recipientUid && incoming().createdAt == existing().createdAt) ||
+          (existing().recipientUid == request.auth.uid
+            && incoming().recipientUid == existing().recipientUid
+            && incoming().complaintCode == existing().complaintCode
+            && incoming().title == existing().title
+            && incoming().message == existing().message
+            && incoming().createdAt == existing().createdAt
+            && incoming().diff(existing()).affectedKeys().hasOnly(['read']))
+        );
+
+      allow delete: if isValidId(notificationId) && (isAdmin() || (isSignedIn() && existing().recipientUid == request.auth.uid));
+    }
+
+    // 7. Andhra Pradesh 26 Districts Registry (public read, admin write)
+    match /apDistricts/{districtCode} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(districtCode) && isValidDistrict(incoming());
+      allow delete: if isAdmin() && isValidId(districtCode);
+    }
+
+    // 8. Department Mappings (public read, admin write)
+    match /departments/{deptId} {
+      allow get, list: if true;
+      allow create, update: if isAdmin() && isValidId(deptId) && isValidDepartment(incoming());
+      allow delete: if isAdmin() && isValidId(deptId);
+    }
+
+    // 9. Official Contacts Registry (public read only VERIFIED+active; admins read/write all)
+    match /officialContacts/{contactId} {
+      allow get: if isAdmin() || (existing().verificationStatus == 'VERIFIED' && existing().active == true);
+      allow list: if isAdmin() || (existing().verificationStatus == 'VERIFIED' && existing().active == true);
+      allow create, update: if isAdmin() && isValidId(contactId) && isValidOfficialContact(incoming());
+      allow delete: if isAdmin() && isValidId(contactId);
+    }
+
+    // 10. Immutable Audit & Verification Logs (admins only, no update/delete)
+    match /routingLogs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(logId) && isValidRoutingLog(incoming()) && incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+
+    // 11. RBAC Admins Registry
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isSignedIn() && request.auth.uid == adminUid));
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRole(incoming())
+        && incoming().uid == adminUid
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(adminUid)
+        && isValidAdminRole(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'department', 'email']);
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // 12. User Profiles (PII isolated to owner & admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isAdmin() || (isSignedIn() && request.auth.uid == userId));
+      allow list: if isAdmin();
+      allow create: if isSignedIn()
+        && isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredLanguage', 'updatedAt']);
+      allow delete: if false;
+    }
+  }
+}
